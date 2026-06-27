@@ -1,0 +1,136 @@
+{
+  "vehicles": [
+    {
+      "id": "1781675157766",
+      "truckNumber": "MH-12-HQ-5002",
+      "capacity": 18,
+      "type": "Semi",
+      "insuranceExpiryDate": "2026-12-31",
+      "permitExpiryDate": "2027-06-30",
+      "availabilityStatus": "on_trip",
+      "maintenanceStatus": "needs_service",
+      "createdAt": "2026-06-17T05:45:57.766Z",
+      "updatedAt": "2026-06-17T05:46:09.305Z"
+    },
+    {
+      "id": "1781678584507",
+      "truckNumber": "DL-01-CA-8809",
+      "capacity": 12,
+      "type": "Box Truck",
+      "insuranceExpiryDate": "2026-06-04",
+      "permitExpiryDate": "2026-06-27",
+      "availabilityStatus": "available",
+      "maintenanceStatus": "good",
+      "createdAt": "2026-06-17T06:43:04.507Z",
+      "updatedAt": "2026-06-24T08:51:24.005Z",
+      "maintenanceHistory": [
+        {
+          "status": "needs_service",
+          "note": "Brake fluid level low. Needs inspection.",
+          "updatedAt": "2026-06-24T08:50:48.110Z"
+        },
+        {
+          "status": "good",
+          "note": "Brake fluid refilled, leak checked and cleared.",
+          "updatedAt": "2026-06-24T08:51:24.005Z"
+        }
+      ]
+    },
+    {
+      "id": "1781708400315",
+      "truckNumber": "KA-03-MB-1234",
+      "capacity": 20,
+      "type": "Tanker",
+      "insuranceExpiryDate": "2029-06-17",
+      "permitExpiryDate": "2030-11-17",
+      "availabilityStatus": "available",
+      "maintenanceStatus": "good",
+      "createdAt": "2026-06-17T15:00:00.315Z",
+      "updatedAt": "2026-06-24T09:14:15.098Z"
+    },
+    {
+      "id": "1782543182581",
+      "truckNumber": "TG BS 4690",
+      "capacity": 16,
+      "type": "Box Truck",
+      "insuranceExpiryDate": "2030-03-27",
+      "permitExpiryDate": "2030-03-27",
+      "availabilityStatus": "available",
+      "maintenanceStatus": "good",
+      "maintenanceHistory": [],
+      "createdAt": "2026-06-27T06:53:02.581Z",
+      "updatedAt": "2026-06-27T06:53:02.581Z"
+    }
+  ],
+  "trips": [
+    {
+      "id": "1781704616205",
+      "driverName": "Amit Singh",
+      "driverAssignment": "Amit Singh",
+      "origin": "Mumbai, MH",
+      "destination": "Pune, MH",
+      "eta": "2026-06-18T18:00:00Z",
+      "vehicleId": "1781678584507",
+      "goodsType": "Electronics",
+      "weightTons": 10,
+      "freightCharges": 45000,
+      "gstDetails": "18% GST",
+      "advancePayment": 15000,
+      "balancePayment": 30000,
+      "status": "active",
+      "createdAt": "2026-06-17T13:56:56.205Z"
+    },
+    {
+      "id": "1782289532336",
+      "driverName": "Rajesh Kumar",
+      "driverAssignment": "Rajesh Kumar",
+      "origin": "Delhi, DL",
+      "destination": "Jaipur, RJ",
+      "eta": "2026-06-15",
+      "vehicleId": "1781675157766",
+      "goodsType": "Perishables",
+      "weightTons": 12.5,
+      "freightCharges": 32000,
+      "gstDetails": "18% GST",
+      "advancePayment": 32000,
+      "balancePayment": 0,
+      "receiverSignature": "Rakesh Verma",
+      "podPhotoUrl": "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?q=80&w=600&auto=format&fit=crop",
+      "status": "completed",
+      "completedAt": "2026-06-24T08:25:44.389Z",
+      "createdAt": "2026-06-24T08:25:32.336Z"
+    }
+  ],
+  "drivers": [
+    {
+      "id": "1781705120135",
+      "name": "Rajesh Kumar",
+      "licenseNumber": "MH12 20180098123",
+      "phone": "+91-9876543210",
+      "status": "available",
+      "assignedVehicleId": null,
+      "createdAt": "2026-06-17T14:05:20.135Z",
+      "updatedAt": "2026-06-17T14:05:58.498Z"
+    },
+    {
+      "id": "1781708441195",
+      "name": "Amit Singh",
+      "licenseNumber": "DL01 20190041239",
+      "phone": "+91-8765432109",
+      "status": "on_trip",
+      "assignedVehicleId": "1781678584507",
+      "createdAt": "2026-06-17T15:00:41.195Z",
+      "updatedAt": "2026-06-19T04:12:52.703Z"
+    },
+    {
+      "id": "1781708441199",
+      "name": "Sanjay Sharma",
+      "licenseNumber": "KA03 20200011002",
+      "phone": "+91-9123456789",
+      "status": "available",
+      "assignedVehicleId": null,
+      "createdAt": "2026-06-17T15:00:41.195Z",
+      "updatedAt": "2026-06-19T04:12:52.703Z"
+    }
+  ]
+}
