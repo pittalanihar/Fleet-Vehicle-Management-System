@@ -1,16 +1,220 @@
-const { Sequelize, Op } = require('sequelize');
-const { sequelize, Vehicle, Trip, Driver } = require('./models');
+const { Sequelize, DataTypes, Op } = require('sequelize');
+require('dotenv').config();
+
+// 1. Initialize a Sequelize instance connecting via DATABASE_URL with standard PostgreSQL SSL options for Render
+const databaseUrl = process.env.DATABASE_URL;
+let sequelize;
+
+if (databaseUrl) {
+  sequelize = new Sequelize(databaseUrl, {
+    dialect: 'postgres',
+    logging: process.env.NODE_ENV !== 'production' ? console.log : false,
+    dialectOptions: {
+      ssl: {
+        require: true,
+        rejectUnauthorized: false
+      }
+    }
+  });
+} else {
+  // Fallback to MySQL configuration when DATABASE_URL is not set
+  sequelize = new Sequelize(
+    process.env.DB_NAME || 'fleet_management',
+    process.env.DB_USER,
+    process.env.DB_PASSWORD,
+    {
+      host: process.env.DB_HOST || 'localhost',
+      port: parseInt(process.env.DB_PORT || '3306', 10),
+      dialect: 'mysql',
+      logging: process.env.NODE_ENV !== 'production' ? console.log : false,
+    }
+  );
+}
+
+// 2 & 3. Define a Sequelize model named Vehicle mimicking existing fields with defaults
+const Vehicle = sequelize.define('Vehicle', {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true
+  },
+  truckNumber: {
+    type: DataTypes.STRING,
+    allowNull: false,
+    unique: true
+  },
+  type: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
+  status: {
+    type: DataTypes.STRING,
+    defaultValue: 'Available'
+  },
+  // Supporting columns for full app compatibility
+  capacity: {
+    type: DataTypes.FLOAT,
+    allowNull: true
+  },
+  insuranceExpiryDate: {
+    type: DataTypes.DATEONLY,
+    allowNull: true
+  },
+  permitExpiryDate: {
+    type: DataTypes.DATEONLY,
+    allowNull: true
+  },
+  availabilityStatus: {
+    type: DataTypes.ENUM('available', 'on_trip', 'maintenance'),
+    defaultValue: 'available'
+  },
+  maintenanceStatus: {
+    type: DataTypes.ENUM('good', 'needs_service', 'in_service', 'under_repair'),
+    defaultValue: 'good'
+  },
+  maintenanceHistory: {
+    type: DataTypes.TEXT,
+    defaultValue: '[]',
+    get() {
+      const val = this.getDataValue('maintenanceHistory');
+      return val ? JSON.parse(val) : [];
+    },
+    set(val) {
+      this.setDataValue('maintenanceHistory', JSON.stringify(val));
+    }
+  }
+}, {
+  timestamps: true
+});
+
+// Define Trip Model
+const Trip = sequelize.define('Trip', {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true
+  },
+  driverName: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
+  origin: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
+  destination: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
+  eta: {
+    type: DataTypes.DATE,
+    allowNull: true
+  },
+  goodsType: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
+  weightTons: {
+    type: DataTypes.FLOAT,
+    allowNull: true
+  },
+  freightCharges: {
+    type: DataTypes.FLOAT,
+    allowNull: true
+  },
+  gstDetails: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
+  advancePayment: {
+    type: DataTypes.FLOAT,
+    allowNull: true
+  },
+  balancePayment: {
+    type: DataTypes.FLOAT,
+    allowNull: true
+  },
+  podPhotoUrl: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
+  receiverSignature: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
+  status: {
+    type: DataTypes.ENUM('scheduled', 'in_transit', 'completed', 'cancelled'),
+    defaultValue: 'scheduled'
+  },
+  vehicleId: {
+    type: DataTypes.INTEGER,
+    allowNull: true,
+    references: {
+      model: 'Vehicles',
+      key: 'id'
+    }
+  },
+  completedAt: {
+    type: DataTypes.DATE,
+    allowNull: true
+  }
+}, {
+  timestamps: true
+});
+
+// Define Driver Model
+const Driver = sequelize.define('Driver', {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true
+  },
+  name: {
+    type: DataTypes.STRING,
+    allowNull: false
+  },
+  licenseNumber: {
+    type: DataTypes.STRING,
+    allowNull: false,
+    unique: true
+  },
+  phone: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
+  status: {
+    type: DataTypes.STRING,
+    defaultValue: 'available'
+  },
+  assignedVehicleId: {
+    type: DataTypes.INTEGER,
+    allowNull: true,
+    references: {
+      model: 'Vehicles',
+      key: 'id'
+    }
+  }
+}, {
+  timestamps: true
+});
+
+// Setup associations
+Vehicle.hasMany(Trip, { foreignKey: 'vehicleId', as: 'trips' });
+Trip.belongsTo(Vehicle, { foreignKey: 'vehicleId', as: 'vehicle' });
+
+Vehicle.hasMany(Driver, { foreignKey: 'assignedVehicleId', as: 'drivers' });
+Driver.belongsTo(Vehicle, { foreignKey: 'assignedVehicleId', as: 'vehicle' });
 
 function serializeVehicle(v) {
   if (!v) return null;
-  const plain = v.get({ plain: true });
+  const plain = typeof v.get === 'function' ? v.get({ plain: true }) : v;
   plain.id = plain.id.toString();
   return plain;
 }
 
 function serializeTrip(t) {
   if (!t) return null;
-  const plain = t.get({ plain: true });
+  const plain = typeof t.get === 'function' ? t.get({ plain: true }) : t;
   plain.id = plain.id.toString();
   if (plain.vehicleId !== null && plain.vehicleId !== undefined) {
     plain.vehicleId = plain.vehicleId.toString();
@@ -21,7 +225,7 @@ function serializeTrip(t) {
 
 function serializeDriver(d) {
   if (!d) return null;
-  const plain = d.get({ plain: true });
+  const plain = typeof d.get === 'function' ? d.get({ plain: true }) : d;
   plain.id = plain.id.toString();
   if (plain.assignedVehicleId !== null && plain.assignedVehicleId !== undefined) {
     plain.assignedVehicleId = plain.assignedVehicleId.toString();
@@ -29,16 +233,17 @@ function serializeDriver(d) {
   return plain;
 }
 
-// Vehicle operations
+// 5. Implement rewrite of Vehicles operations using async/await Sequelize commands
 const Vehicles = {
+  // 4. Implement a case-insensitive check in the create function using Sequelize methods to make sure the truck number doesn't already exist
   create: async (vehicleData) => {
     if (!vehicleData.truckNumber) {
       throw new Error('Truck number is required');
     }
 
     const existing = await Vehicle.findOne({
-      where: Sequelize.where(
-        Sequelize.fn('LOWER', Sequelize.col('truckNumber')),
+      where: sequelize.where(
+        sequelize.fn('LOWER', sequelize.col('truckNumber')),
         vehicleData.truckNumber.toLowerCase()
       )
     });
@@ -51,6 +256,7 @@ const Vehicles = {
         truckNumber: vehicleData.truckNumber,
         capacity: vehicleData.capacity !== undefined ? Number(vehicleData.capacity) : null,
         type: vehicleData.type || null,
+        status: vehicleData.status || 'Available',
         insuranceExpiryDate: vehicleData.insuranceExpiryDate || null,
         permitExpiryDate: vehicleData.permitExpiryDate || null,
         availabilityStatus: vehicleData.availabilityStatus || 'available',
@@ -67,9 +273,13 @@ const Vehicles = {
     }
   },
 
-  findAll: async () => {
+  list: async () => {
     const list = await Vehicle.findAll();
     return list.map(serializeVehicle);
+  },
+
+  findAll: async () => {
+    return await Vehicles.list();
   },
 
   findById: async (id) => {
@@ -132,8 +342,8 @@ const Vehicles = {
       const existing = await Vehicle.findOne({
         where: {
           [Op.and]: [
-            Sequelize.where(
-              Sequelize.fn('LOWER', Sequelize.col('truckNumber')),
+            sequelize.where(
+              sequelize.fn('LOWER', sequelize.col('truckNumber')),
               data.truckNumber.toLowerCase()
             ),
             { id: { [Op.ne]: id } }
@@ -148,6 +358,7 @@ const Vehicles = {
     if (data.truckNumber !== undefined) v.truckNumber = data.truckNumber;
     if (data.capacity !== undefined) v.capacity = data.capacity !== null ? Number(data.capacity) : null;
     if (data.type !== undefined) v.type = data.type;
+    if (data.status !== undefined) v.status = data.status;
     if (data.insuranceExpiryDate !== undefined) v.insuranceExpiryDate = data.insuranceExpiryDate;
     if (data.permitExpiryDate !== undefined) v.permitExpiryDate = data.permitExpiryDate;
 
@@ -165,7 +376,7 @@ const Vehicles = {
       { where: { assignedVehicleId: id } }
     );
 
-    // Cascade-delete all trips for that vehicle first (Option a)
+    // Cascade-delete all trips for that vehicle first
     await Trip.destroy({ where: { vehicleId: id } });
 
     await vehicle.destroy();
@@ -323,9 +534,10 @@ module.exports = {
     try {
       await sequelize.authenticate();
       console.log('Database connection has been established successfully.');
-      const syncOptions = process.env.NODE_ENV !== 'production' ? { alter: true } : {};
-      await sequelize.sync(syncOptions);
-      console.log('Database schema synchronized successfully.');
+      
+      // 6. Make sure to call sequelize.sync({ alter: true }) to create the database tables automatically
+      await sequelize.sync({ alter: true });
+      console.log('Database schema synchronized successfully with alter: true.');
     } catch (error) {
       console.warn('Unable to connect or sync to the database:', error.message);
       console.log('>>> Falling back to local JSON database (database.json) for Offline/Demo Mode...');
@@ -360,6 +572,7 @@ module.exports = {
                 truckNumber: v.truckNumber,
                 capacity: v.capacity !== undefined ? Number(v.capacity) : null,
                 type: v.type || null,
+                status: v.status || 'Available',
                 insuranceExpiryDate: v.insuranceExpiryDate || null,
                 permitExpiryDate: v.permitExpiryDate || null,
                 availabilityStatus: v.availabilityStatus || 'available',
